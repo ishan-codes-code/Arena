@@ -71,14 +71,16 @@ export function MobileProgress({ step, reducedMotion }: { step: number; reducedM
 export function WizardActions({
   step,
   transitioning,
-  notice,
+  saving,
+  submissionError,
   onBack,
   onContinue,
   onFinish,
 }: {
   step: number;
   transitioning: boolean;
-  notice: boolean;
+  saving: boolean;
+  submissionError?: string;
   onBack: () => void;
   onContinue: () => void;
   onFinish: () => void;
@@ -88,25 +90,25 @@ export function WizardActions({
       <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           {step > 0 && (
-            <Button type="button" variant="ghost" disabled={transitioning} onClick={onBack}>
+            <Button type="button" variant="ghost" disabled={transitioning || saving} onClick={onBack}>
               <ArrowLeft aria-hidden="true" />Back
             </Button>
           )}
         </div>
         {step < tournamentSteps.length - 1 ? (
-          <RippleButton type="button" disabled={transitioning} onClick={onContinue} hoverScale={1.015} tapScale={0.98}>
+          <RippleButton type="button" disabled={transitioning || saving} onClick={onContinue} hoverScale={1.015} tapScale={0.98}>
             Continue<ArrowRight aria-hidden="true" /><RippleButtonRipples />
           </RippleButton>
         ) : (
-          <RippleButton type="button" disabled={transitioning} onClick={onFinish} hoverScale={1.015} tapScale={0.98}>
-            <Check aria-hidden="true" />Save as draft<RippleButtonRipples />
+          <RippleButton type="button" disabled={transitioning || saving} onClick={onFinish} hoverScale={1.015} tapScale={0.98}>
+            <Check aria-hidden="true" />{saving ? "Saving..." : "Save as draft"}<RippleButtonRipples />
           </RippleButton>
         )}
       </div>
-      {notice && (
-        <div role="status" className="mt-4 rounded-lg border border-live/40 bg-live/10 p-4 text-sm">
-          <p className="font-semibold">Draft check complete</p>
-          <p className="mt-1 text-muted-foreground">Your tournament details are valid in this page. Nothing has been saved to the database.</p>
+      {submissionError && (
+        <div role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
+          <p className="font-semibold">Draft not saved</p>
+          <p className="mt-1 text-muted-foreground">{submissionError}</p>
         </div>
       )}
     </>
