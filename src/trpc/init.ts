@@ -60,7 +60,7 @@ const adminMiddleware = t.middleware(async ({ ctx, next }) => {
     });
   }
 
-  return next({ ctx });
+  return next({ ctx: { userId } });
 });
 
 export const authenticatedProcedure = t.procedure.use(authenticatedMiddleware);
