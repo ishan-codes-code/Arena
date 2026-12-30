@@ -2,11 +2,15 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { ChevronRight } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { useGamesQuery } from "@/modules/games/queries/games";
 import { useGameModesQuery, useModeTeamConfigsQuery } from "@/modules/games/queries/modes";
+import { useTRPC } from "@/trpc/client";
 
 import { BasicDetailsStep } from "./basic-details-step";
 import { GameTeamStep } from "./game-team-step";
@@ -28,17 +32,56 @@ import {
 } from "./tournament-wizard-types";
 
 export function TournamentWizard() {
+  const trpc = useTRPC();
+  const router = useRouter();
   const [form, setForm] = useState<TournamentForm>(emptyTournamentForm);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [errors, setErrors] = useState<TournamentErrors>({});
   const [slugTouched, setSlugTouched] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string>();
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedModeId, setSelectedModeId] = useState("");
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const pendingFocusRef = useRef(false);
   const prefersReducedMotion = useReducedMotion() ?? false;
+
+  const createDraftMutation = useMutation(
+    trpc.tournaments.createDraft.mutationOptions({
+      onSuccess: () => {
+        setIsSaving(false);
+        toast.success("Tournament draft created", {
+          description: "The draft is ready in your tournament list.",
+        });
+        router.push("/console/tournaments");
+      },
+      onError: (error) => {
+        setIsSaving(false);
+        if (error.data?.code === "CONFLICT") {
+          const message = "A tournament with this slug already exists.";
+          setErrors((current) => ({ ...current, slug: message }));
+          setDirection(-1);
+          setStep(0);
+          setIsTransitioning(false);
+          requestAnimationFrame(() => document.getElementById("slug")?.focus());
+          toast.error("Duplicate slug", { description: message });
+          return;
+        }
+
+        const message =
+          error.data?.code === "UNAUTHORIZED"
+            ? "You must be an admin to create tournaments."
+            : error.data?.code === "FORBIDDEN"
+              ? "You don't have permission to create tournaments."
+              : error.message || "Network error or unexpected failure.";
+        setSubmissionError(message);
+        toast.error("Failed to create tournament draft", {
+          description: message,
+        });
+      },
+    }),
+  );
 
   const gamesQuery = useGamesQuery();
   const modesQuery = useGameModesQuery(form.game_id);
@@ -65,16 +108,15 @@ export function TournamentWizard() {
     });
   };
 
-  const goToStep = (target: number, preserveErrors = false) => {
+  function goToStep(target: number, preserveErrors = false) {
     if (target === step || isTransitioning) return;
 
     setDirection(target > step ? 1 : -1);
     if (!preserveErrors) setErrors({});
-    setNotice(false);
     pendingFocusRef.current = true;
     setIsTransitioning(true);
     setStep(target);
-  };
+  }
 
   const continueStep = () => {
     if (isTransitioning) return;
@@ -106,7 +148,38 @@ export function TournamentWizard() {
       if (firstInvalidStep !== undefined) goToStep(firstInvalidStep, true);
       return;
     }
-    setNotice(true);
+    if (isSaving || createDraftMutation.isPending) return;
+    setIsSaving(true);
+    setSubmissionError(undefined);
+    createDraftMutation.mutate({
+      name: form.name,
+      slug: form.slug,
+      description: form.description || undefined,
+      tournament_format: form.tournament_format as "single_stage" | "multi_stage",
+      game_id: form.game_id,
+      selected_mode_id: selectedModeId,
+      mode_team_configuration_id: form.mode_team_configuration_id,
+      max_entries: Number(form.max_entries),
+      registration_opens_at: new Date(form.registration_opens_at).toISOString(),
+      registration_closes_at: new Date(form.registration_closes_at).toISOString(),
+      starts_at: new Date(form.starts_at).toISOString(),
+      ends_at: form.ends_at
+        ? new Date(form.ends_at).toISOString()
+        : undefined,
+      prizes: form.prizes.map((prize) => ({
+        place: Number(prize.place),
+        prize_type: prize.prize_type as "physical_goods" | "coupon" | "other",
+        description: prize.description,
+        quantity: prize.quantity ? Number(prize.quantity) : undefined,
+      })),
+      rules: form.rules.map((rule) => ({
+        title: rule.title,
+        description: rule.description,
+        category: rule.category as "eligibility" | "gameplay" | "conduct" | "technical" | "other",
+        severity: rule.severity as "info" | "minor" | "major" | "critical",
+        penalty_policy: rule.penalty_policy as "none" | "warning" | "point_deduction" | "match_forfeit" | "disqualification" | "other",
+      })),
+    });
   };
 
   const updatePrize = (id: string, patch: Partial<Prize>) => {
@@ -114,10 +187,6 @@ export function TournamentWizard() {
     setErrors((current) => {
       const next = { ...current };
       for (const key of Object.keys(patch)) delete next[`prizes.${id}.${key}`];
-      if (patch.prize_type && patch.prize_type !== "cash") {
-        delete next[`prizes.${id}.cash_amount`];
-        delete next[`prizes.${id}.currency`];
-      }
       return next;
     });
   };
@@ -291,7 +360,8 @@ export function TournamentWizard() {
                 <WizardActions
                   step={step}
                   transitioning={isTransitioning}
-                  notice={notice}
+                  saving={isSaving || createDraftMutation.isPending}
+                  submissionError={submissionError}
                   onBack={() => goToStep(step - 1)}
                   onContinue={continueStep}
                   onFinish={finish}
@@ -299,9 +369,6 @@ export function TournamentWizard() {
               </motion.div>
             </AnimatePresence>
           </motion.section>
-          <p className="mt-4 text-xs leading-5 text-muted-foreground">
-            All tournaments in this setup are drafts. You can review and revise details before any future publishing workflow.
-          </p>
         </div>
       </main>
     </MotionConfig>
