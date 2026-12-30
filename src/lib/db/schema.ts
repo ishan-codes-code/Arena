@@ -74,7 +74,7 @@ export const tournamentRulePenaltyPolicyEnum = pgEnum(
   ["none", "warning", "point_deduction", "match_forfeit", "disqualification", "other"],
 );
 
-export const profiles = pgTable(
+export const profiles = pgTable.withRLS(
   "profiles",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -90,7 +90,7 @@ export const profiles = pgTable(
   },
 );
 
-export const games = pgTable(
+export const games = pgTable.withRLS(
   "games",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -115,7 +115,7 @@ export const games = pgTable(
   },
 );
 
-export const gameModes = pgTable(
+export const gameModes = pgTable.withRLS(
   "game_modes",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -142,7 +142,7 @@ export const gameModes = pgTable(
   ],
 );
 
-export const modeTeamConfigurations = pgTable(
+export const modeTeamConfigurations = pgTable.withRLS(
   "mode_team_configurations",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -167,7 +167,7 @@ export const modeTeamConfigurations = pgTable(
   ],
 );
 
-export const tournaments = pgTable(
+export const tournaments = pgTable.withRLS(
   "tournaments",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -260,7 +260,7 @@ export const tournaments = pgTable(
   ],
 );
 
-export const tournamentPrizes = pgTable(
+export const tournamentPrizes = pgTable.withRLS(
   "tournament_prizes",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -294,7 +294,7 @@ export const tournamentPrizes = pgTable(
   ],
 );
 
-export const tournamentRuleVersions = pgTable(
+export const tournamentRuleVersions = pgTable.withRLS(
   "tournament_rule_versions",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -336,7 +336,7 @@ export const tournamentRuleVersions = pgTable(
   ],
 );
 
-export const tournamentRules = pgTable(
+export const tournamentRules = pgTable.withRLS(
   "tournament_rules",
   {
     id: uuid("id").defaultRandom().primaryKey(),
@@ -365,7 +365,7 @@ export const tournamentRules = pgTable(
   ],
 );
 
-export const tournamentRuleAcceptances = pgTable(
+export const tournamentRuleAcceptances = pgTable.withRLS(
   "tournament_rule_acceptances",
   {
     id: uuid("id").defaultRandom().primaryKey(),
