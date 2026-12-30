@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-import { Field, InputControl, SelectControl, SmoothTextControl } from "./tournament-wizard-fields";
+import { Field, InputControl, SelectControl } from "./tournament-wizard-fields";
 import type { Prize, TournamentErrors } from "./tournament-wizard-types";
 
 export function PrizeList({
@@ -88,14 +88,12 @@ function PrizeFields({
               const prizeType = value as Prize["prize_type"];
               onChange({
                 prize_type: prizeType,
-                ...(prizeType !== "cash" ? { cash_amount: "", currency: "" } : {}),
               });
             }}
           >
             <option value="">Select a prize type</option>
-            <option value="cash">Cash</option>
             <option value="physical_goods">Physical goods</option>
-            <option value="coupon">Coupon</option>
+            <option value="coupon">Voucher / coupon</option>
             <option value="other">Other</option>
           </SelectControl>
         </Field>
@@ -113,38 +111,7 @@ function PrizeFields({
           </Field>
         </div>
 
-        {prize.prize_type === "cash" ? (
-          <>
-            <Field id={fieldId("cash_amount")} label="Cash amount" required error={errors[`${prefix}.cash_amount`]}>
-              <InputControl
-                id={fieldId("cash_amount")}
-                type="number"
-                min="0"
-                step="0.01"
-                value={prize.cash_amount}
-                onChange={(value) => onChange({ cash_amount: value })}
-                placeholder="0.00"
-                invalid={Boolean(errors[`${prefix}.cash_amount`])}
-              />
-            </Field>
-            <Field
-              id={fieldId("currency")}
-              label="Currency"
-              required
-              error={errors[`${prefix}.currency`]}
-              hint="Three uppercase letters, for example USD."
-            >
-              <SmoothTextControl
-                id={fieldId("currency")}
-                value={prize.currency}
-                onChange={(event) => onChange({ currency: event.target.value.toUpperCase().slice(0, 3) })}
-                maxLength={3}
-                placeholder="ABC"
-                invalid={Boolean(errors[`${prefix}.currency`])}
-              />
-            </Field>
-          </>
-        ) : prize.prize_type ? (
+        {prize.prize_type ? (
           <Field
             id={fieldId("quantity")}
             label="Quantity"

@@ -1,4 +1,4 @@
-export type PrizeType = "" | "cash" | "physical_goods" | "coupon" | "other";
+export type PrizeType = "" | "physical_goods" | "coupon" | "other";
 export type RuleCategory = "" | "eligibility" | "gameplay" | "conduct" | "technical" | "other";
 export type RuleSeverity = "" | "info" | "minor" | "major" | "critical";
 export type Penalty = "" | "none" | "warning" | "point_deduction" | "match_forfeit" | "disqualification" | "other";
@@ -8,8 +8,6 @@ export type Prize = {
   place: string;
   prize_type: PrizeType;
   description: string;
-  cash_amount: string;
-  currency: string;
   quantity: string;
 };
 
@@ -60,9 +58,8 @@ export const stepDescriptions = [
 export const optionLabels: Record<string, string> = {
   single_stage: "Single stage",
   multi_stage: "Multi-stage",
-  cash: "Cash",
   physical_goods: "Physical goods",
-  coupon: "Coupon",
+  coupon: "Voucher / coupon",
   other: "Other",
   eligibility: "Eligibility",
   gameplay: "Gameplay",
@@ -106,8 +103,6 @@ export function createPrize(): Prize {
     place: "",
     prize_type: "",
     description: "",
-    cash_amount: "",
-    currency: "",
     quantity: "",
   };
 }
@@ -174,14 +169,6 @@ export function validateTournament(form: TournamentForm, step: number): Tourname
         add(`${prefix}.place`, "Place must be a positive whole number within the supported range.");
       }
       if (!prize.description.trim()) add(`${prefix}.description`, "Enter a prize description.");
-      if (prize.prize_type === "cash") {
-        if (prize.cash_amount === "" || !Number.isFinite(Number(prize.cash_amount)) || Number(prize.cash_amount) < 0 || Number(prize.cash_amount) > 9999999999.99 || !/^\d+(?:\.\d{1,2})?$/.test(prize.cash_amount)) {
-          add(`${prefix}.cash_amount`, "Enter an amount from 0 to 9,999,999,999.99, up to two decimal places.");
-        }
-        if (!/^[A-Z]{3}$/.test(prize.currency)) {
-          add(`${prefix}.currency`, "Use a three-letter uppercase currency code.");
-        }
-      }
       if (prize.quantity && (!/^\d+$/.test(prize.quantity) || Number(prize.quantity) < 1 || Number(prize.quantity) > 2147483647)) {
         add(`${prefix}.quantity`, "Quantity must be a positive whole number within the supported range.");
       }

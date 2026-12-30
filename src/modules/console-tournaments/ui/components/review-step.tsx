@@ -58,9 +58,7 @@ export function ReviewStep({
           <ReviewRow
             key={prize.id}
             label={`Place ${prize.place} · ${optionLabels[prize.prize_type] ?? "Prize"}`}
-            value={`${prize.description}${prize.prize_type === "cash"
-              ? ` · ${prize.currency} ${prize.cash_amount}`
-              : prize.quantity ? ` · Qty ${prize.quantity}` : ""}`}
+            value={`${prize.description}${prize.quantity ? ` · Qty ${prize.quantity}` : ""}`}
           />
         )) : <p className="text-sm text-muted-foreground">No prizes added.</p>}
       </ReviewSection>
@@ -78,7 +76,7 @@ export function ReviewStep({
       <div className="flex gap-3 rounded-lg border border-border bg-background p-4 text-sm">
         <CircleHelp aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <p className="text-muted-foreground">
-          This workflow is UI-only. Saving to Arena is not connected yet; the button below validates your details and shows a local confirmation only.
+          Saving creates a draft tournament. You can review and revise the details before publishing.
         </p>
       </div>
     </div>
